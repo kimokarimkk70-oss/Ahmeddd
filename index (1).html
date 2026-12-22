@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>♡</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap"><style>html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 42%,#35101f,#040203 70%)}canvas{display:block;touch-action:none}div{position:fixed;left:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));color:#ffbedc;font:600 18px Georgia,serif;letter-spacing:1px;pointer-events:none}body:after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
+@keyframes in{from{opacity:0}to{opacity:.6}}div{left:0;right:0;text-align:center;font-style:italic;font-weight:400;opacity:0;animation:in 4s 9s forwards}#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}div{font:400 26px 'Great Vibes',cursive;color:#ffe3ee;bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:2;text-shadow:0 0 8px rgba(255,120,175,.4)}</style></head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=THREE.sRGBEncoding;R.toneMappingExposure=1.05;R.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100),world=new THREE.Group();scene.add(world);
+scene.add(new THREE.HemisphereLight(0xffe4ee,0x1a2410,.75));
+function sun(c,i,x,y,z){const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)}
+sun(0xfff1e0,1.25,3,5,4);sun(0xff6fae,.9,-4,2,-3);sun(0x9fb8ff,.3,-3,0,4);
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function tex(draw){const c=document.createElement('canvas');c.width=256;c.height=512;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+function veins(g,color,n){g.strokeStyle=color;for(let i=0;i<n;i++){const k=(i/(n-1)-.5)*2;g.lineWidth=.6+rnd();g.beginPath();g.moveTo(128+k*12,0);g.bezierCurveTo(128+k*120,150,128+k*130,370,128+k*8,512);g.stroke()}}
+const petalTex=tex(g=>{g.canvas.width=512;g.canvas.height=1024;g.scale(2,2);
+const fill=(x1,y1,stops)=>{const a=g.createLinearGradient(0,0,x1,y1);stops.forEach(s=>a.addColorStop(...s));g.fillStyle=a;g.fillRect(0,0,256,512)};
+fill(256,0,[[0,'#fdeef2'],[.18,'#f4b6cb'],[.36,'#d94f84'],[.5,'#b82a63'],[.64,'#d94f84'],[.82,'#f4b6cb'],[1,'#fdeef2']]);
+fill(0,512,[[0,'rgba(200,215,120,1)'],[.14,'rgba(225,225,160,.7)'],[.3,'rgba(255,220,225,0)'],[.7,'rgba(255,240,243,0)'],[1,'rgba(255,244,246,.95)']]);
+for(let i=0;i<2600;i++){g.fillStyle=i%2?'rgba(255,255,255,.12)':'rgba(130,10,65,.09)';g.beginPath();g.arc(rnd()*256,rnd()*512,.4+rnd()*1.4,0,7);g.fill()}
+veins(g,'rgba(140,20,75,.17)',41);veins(g,'rgba(255,240,245,.18)',17);
+for(const[w,c]of[[13,'rgba(190,210,120,.3)'],[4,'rgba(235,240,190,.75)']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(128,0);g.lineTo(128,400);g.stroke()}
+for(let i=0;i<210;i++){const y=45+Math.pow(rnd(),1.6)*300,x=128+(rnd()-.5)*(80+90*Math.sin(Math.min(1,y/400)*3.14));g.fillStyle='rgba(105,8,45,'+(.45+rnd()*.5)+')';g.beginPath();g.ellipse(x,y,.6+rnd()*2.4,1+rnd()*3.8,(x-128)*.006,0,7);g.fill()}});
+const leafTex=tex(g=>{g.fillStyle='#3f7032';g.fillRect(0,0,256,512);veins(g,'rgba(190,225,140,.45)',17)});
+const mat=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:.5,side:THREE.DoubleSide},o));
+const petalMat=mat({map:petalTex,bumpMap:petalTex,bumpScale:.012,emissive:0xffffff,emissiveMap:petalTex,emissiveIntensity:.14,roughness:.42}),leafMat=mat({map:leafTex,roughness:.6}),stemMat=mat({color:0x5d8a3a,roughness:.65}),pollen=mat({color:0x8a3a14,roughness:1}),filament=mat({color:0xdfe8b0});
+// A curved, cupped surface: open goes from 0 (bud) to 1 (full bloom)
+function blade(len,wid,material,recurve){const g=new THREE.PlaneGeometry(1,1,24,48),m=new THREE.Mesh(g,material),P=g.attributes.position,U=g.attributes.uv,base=[],ph=rnd()*7,tw=(rnd()-.5)*.5,vary=.92+rnd()*.16;
+for(let i=0;i<P.count;i++)base.push([P.getX(i)*2,.5-P.getY(i)]);base.forEach((b,i)=>U.setXY(i,(b[0]+1)/2,b[1]));
+m.shape=open=>{const L=len*vary,path=[[0,0,0]];let r=0,y=0;for(let j=1;j<=48;j++){const u=j/48,th=.08+open*(.45+recurve*u*u);r+=Math.sin(th)*L/48;y+=Math.cos(th)*L/48;path.push([r,y,th])}
+base.forEach(([s,u],i)=>{const[r,y,th]=path[Math.round(u*48)],w=wid*(Math.pow(Math.sin(Math.PI*Math.min(.995,Math.pow(u,.8)*.96+.03)),.9)),a=Math.abs(s),
+lift=w*(.45*s*s-.08*Math.exp(-s*s*40))+(.04*Math.sin(u*31+ph+s*2)+.012*Math.sin(u*70+ph))*a*a*a*open+tw*s*w*u*u+.012*Math.sin(s*14)*(1-u*u)*w;P.setXYZ(i,r-Math.cos(th)*lift,y+Math.sin(th)*lift,s*w)});P.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere()};
+m.shape(1);return m}
+function tube(pts,rad,material,parent){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));parent.add(new THREE.Mesh(new THREE.TubeGeometry(c,32,rad,8),material))}
+const blooms=[];
+function flower(pos,rot,scale,delay){const f=new THREE.Group(),petals=[],st=new THREE.Group();f.position.set(...pos);f.rotation.set(...rot);f.scale.setScalar(scale);world.add(f);
+for(let k=0;k<6;k++){const inner=k%2,p=blade(inner?2:2.15,inner?.6:.42,petalMat,inner?1.35:1.6);p.rotation.y=k*Math.PI/3;p.scale.setScalar(inner?.98:1);p.position.y=inner*.03;f.add(p);petals.push(p)}
+for(let k=0;k<7;k++){const a=k*1.047+.4,mid=k==6,x=mid?0:Math.cos(a)*.55,z=mid?0:Math.sin(a)*.55,y=mid?1.75:1.5+rnd()*.2;
+tube([[0,0,0],[x*.18,y*.45,z*.18],[x*.55,y*.85,z*.55],[x,y,z]],mid?.028:.016,filament,st);
+const tip=new THREE.Mesh(new THREE.SphereGeometry(.07,12,10),mid?stemMat:pollen);tip.position.set(x,y,z);if(!mid){tip.scale.set(2.2,.65,.8);tip.rotation.y=a+1.3}st.add(tip)}
+f.add(st);const o=new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),stemMat);o.scale.y=1.7;f.add(o);blooms.push({petals,st,delay,last:-1})}
+flower([.35,1.25,.2],[.95,0,-.2],1,0);flower([1.35,-.75,.3],[.85,.5,-.8],.6,1.8);flower([-1.05,1.35,-.6],[.6,0,.6],.55,2.4);
+tube([[1.35,-.75,.3],[.6,-1.6,0],[0,-3,0]],.05,stemMat,world);tube([[-1.05,1.35,-.6],[-.5,0,-.4],[0,-2.6,0]],.045,stemMat,world);flower([-1,-.45,.45],[.8,0,.75],.75,1);
+tube([[.35,1.25,.2],[.15,-.6,-.15],[0,-3.6,0]],.085,stemMat,world);tube([[-1,-.45,.45],[-.5,-1.3,.15],[0,-2.4,0]],.065,stemMat,world);tube([[.1,-1.2,-.1],[.9,-.3,-.1],[1.25,.45,0]],.055,stemMat,world);
+const bud=new THREE.Group();bud.position.set(1.25,.45,0);bud.rotation.z=-.35;world.add(bud);
+for(let k=0;k<6;k++){const p=blade(1.35,.22,petalMat,-.7);p.shape(.35);p.rotation.y=k*Math.PI/3;bud.add(p)}
+[[-1.2,.2,1.1,2.3],[-2,3.5,1.2,2.2],[-.6,2,.9,2.5],[-2.7,.9,1.3,1.9]].forEach(([y,a,tilt,len])=>{const l=blade(len,.27,leafMat,.8);l.shape(tilt);l.position.y=y;l.rotation.y=a;world.add(l)});
+const dot=document.createElement('canvas');dot.width=dot.height=32;{const g=dot.getContext('2d'),a=g.createRadialGradient(16,16,0,16,16,16);a.addColorStop(0,'#fff');a.addColorStop(.25,'rgba(255,150,200,.8)');a.addColorStop(1,'rgba(255,100,170,0)');g.fillStyle=a;g.fillRect(0,0,32,32)}
+const pg=new THREE.BufferGeometry(),pts=[];for(let i=0;i<220;i++)pts.push((rnd()-.5)*8,(rnd()-.5)*10,(rnd()-.5)*6);pg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+const stars=new THREE.Points(pg,new THREE.PointsMaterial({map:new THREE.CanvasTexture(dot),size:.11,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(stars);
+// Effects: additive sprites and points only, so no costly post-processing
+const dotTex=stars.material.map,add=THREE.AdditiveBlending;
+function halo(color,size,x,y,z,parent){const h=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color,transparent:true,opacity:.3,depthWrite:false,blending:add}));h.position.set(x,y,z);h.scale.setScalar(size);parent.add(h);return h}
+const halos=[halo(0xff3f93,8,.35,1.4,-.8,world),halo(0xff5aa5,6,-1,-.3,-.5,world),halo(0xff9ac4,3,1.25,1,-.3,world),halo(0xffd9a0,1.4,.45,1.8,.9,world),halo(0xffd9a0,1,-.9,0,1,world)];
+const flies=[];for(let i=0;i<16;i++){const trail=[];for(let j=0;j<4;j++)trail.push(halo(i%3?0xff8fc4:0xffe0a8,.3-j*.055,0,0,0,world));flies.push({trail,r:1.2+rnd()*2,h:(rnd()-.5)*4.5,p:rnd()*7,v:(.2+rnd()*.5)*(i%2?1:-1)})}
+const falling=[];for(let i=0;i<14;i++){const p=blade(.3,.11,petalMat,.9);world.add(p);falling.push({p,x:(rnd()-.5)*5,z:(rnd()-.5)*3,o:rnd()*8,v:.3+rnd()*.35})}
+function effects(t){halos.forEach((h,i)=>{const w=Math.sin(t*1.6+i*1.3);h.material.opacity=(i<2?.2:.22)+.07*w});
+for(const f of flies)f.trail.forEach((h,j)=>{const a=f.p+(t-j*.12)*f.v;h.position.set(Math.cos(a)*f.r,f.h+Math.sin(a*2.3)*.5,Math.sin(a)*f.r);h.material.opacity=(.9-j*.2)*(.7+.3*Math.sin(t*4+f.p))});
+for(const f of falling){const y=4-(f.o+t*f.v)%8;f.p.position.set(f.x+Math.sin(t+f.o)*.4,y,f.z);f.p.rotation.set(t*f.v*2+f.o,t*.7+f.o,Math.sin(t+f.o))}
+const q=pg.attributes.position;for(let i=0;i<q.count;i++){let y=q.getY(i)+.004+(i%5)*.001;q.setY(i,y>5?-5:y)}q.needsUpdate=true;
+stars.material.size=.12+.04*Math.sin(t*3);petalMat.emissiveIntensity=.14+.04*Math.sin(t*1.8)}
+let ry=0,rx=0,drag=null,dist=1,base=12;const cv=R.domElement;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.onpointermove=e=>{if(!drag)return;ry+=(e.clientX-drag[0])*.008;rx=Math.max(-.6,Math.min(.9,rx+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]};
+cv.onwheel=e=>dist=Math.max(.5,Math.min(1.6,dist+e.deltaY*.001));
+function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;base=Math.max(12,7/cam.aspect);cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+let start=null;R.setAnimationLoop(ms=>{if(start===null)start=ms;const t=(ms-start)/1000;
+for(const b of blooms){let x=Math.max(0,Math.min(1,(t-b.delay-.3)/3.5));x=x*x*(3-2*x);if(x!==b.last){b.last=x;b.petals.forEach(p=>p.shape(x));b.st.scale.setScalar(.6+.4*x)}}
+world.rotation.y=ry+Math.sin(t*.3)*.35;world.rotation.x=rx;world.position.y=-.3+Math.sin(t*.7)*.05;stars.rotation.y=t*.03;effects(t);
+let k=Math.min(1,t/14);k=k*k*k*(k*(k*6-15)+10);
+const d=(3.6+(base-3.6)*k+Math.sin(Math.max(0,t-14)*.28-Math.PI/2)*1.3*k+1.3*k)*dist,fx=.35*(1-k),fy=1.1*(1-k),sway=Math.sin(t*.17)*.6*(1-k*.5);
+cam.position.set(fx+sway,fy+1+(1-k)*1.2,d);cam.lookAt(fx,fy,0);R.render(scene,cam)});
+</script></body></html>
